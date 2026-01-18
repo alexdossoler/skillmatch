@@ -1,0 +1,302 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// ============================================
+// USER & AUTHENTICATION
+// ============================================
+
+model User {
+  id            String    @id @default(cuid())
+  clerkId       String    @unique
+  email         String    @unique
+  firstName     String?
+  lastName      String?
+  username      String?   @unique
+  imageUrl      String?
+  bio           String?
+  phone         String?
+  
+  // Location & Availability (for pros)
+  address       String?
+  city          String?
+  zipCode       String?
+  latitude      Float?
+  longitude     Float?
+  serviceRadius Float?    @default(12)  // miles
+  zones         String?   // JSON array of zones they cover
+  
+  // Pro status
+  isPro           Boolean   @default(false)
+  isAvailableNow  Boolean   @default(false)
+  availableUntil  DateTime?
+  
+  // Trust & Verification
+  isVerified      Boolean   @default(false)
+  backgroundCheck Boolean   @default(false)
+  idVerified      Boolean   @default(false)
+  
+  // Performance metrics (reliability > rating)
+  rating          Float     @default(0)
+  totalReviews    Int       @default(0)
+  completionRate  Float     @default(100)  // % of jobs completed
+  onTimeRate      Float     @default(100)  // % arrived on time
+  disputeRate     Float     @default(0)    // % with disputes
+  totalJobs       Int       @default(0)
+  
+  // Financials
+  hourlyRate    Float?
+  totalEarnings Float     @default(0)
+  totalSpent    Float     @default(0)
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  skills           UserSkill[]
+  gigsPosted       Gig[]           @relation("GigPoster")
+  applications     Application[]
+  reviewsGiven     Review[]        @relation("ReviewAuthor")
+  reviewsReceived  Review[]        @relation("ReviewSubject")
+  messagesSent     Message[]       @relation("MessageSender")
+  messagesReceived Message[]       @relation("MessageReceiver")
+  conversations1   Conversation[]  @relation("ConversationUser1")
+  conversations2   Conversation[]  @relation("ConversationUser2")
+}
+
+// ============================================
+// SKILLS
+// ============================================
+
+model SkillCategory {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  icon        String?
+  createdAt   DateTime @default(now())
+
+  skills Skill[]
+}
+
+model Skill {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  categoryId  String
+  basePrice   Float?   // Base price for this gig card
+  duration    Int?     // Estimated duration in minutes
+  createdAt   DateTime @default(now())
+
+  category   SkillCategory @relation(fields: [categoryId], references: [id])
+  userSkills UserSkill[]
+  gigs       Gig[]
+}
+
+model UserSkill {
+  id              String   @id @default(cuid())
+  userId          String
+  skillId         String
+  yearsExperience Int?
+  hourlyRate      Float?
+  description     String?
+  isVerified      Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillId])
+}
+
+// ============================================
+// GIGS
+// ============================================
+
+// GigStatus: DRAFT, OPEN, IN_PROGRESS, COMPLETED, CANCELLED
+// GigType: REMOTE, LOCAL, HYBRID
+// Using String for SQLite compatibility
+
+model Gig {
+  id          String    @id @default(cuid())
+  title       String
+  description String
+  posterId    String?   // Optional for guest bookings
+  skillId     String
+  status      String    @default("OPEN")  // OPEN, MATCHED, IN_PROGRESS, COMPLETED, CANCELLED
+  
+  // Guest booking info (when no user account)
+  guestEmail  String?
+  guestPhone  String?
+  guestName   String?
+  
+  // Pricing (packaged gig card pricing)
+  basePrice   Float?    // From gig card
+  addOns      String?   // JSON array of add-ons
+  totalPrice  Float?    // Final price including add-ons
+  
+  // Location (required for on-site)
+  address     String?
+  city        String?
+  zipCode     String?
+  latitude    Float?
+  longitude   Float?
+  zone        String?   // Zone for dispatch routing
+  
+  // Timing & SLA
+  requestedAt   DateTime  @default(now())
+  scheduledFor  DateTime? // null = ASAP (within 2 hours)
+  etaMinutes    Int?      // Estimated arrival time
+  arrivedAt     DateTime?
+  completedAt   DateTime?
+  
+  // Scope Lock (prevents disputes)
+  scopeChecklist  String?   // JSON: what's included
+  scopeExclusions String?   // JSON: what's NOT included
+  scopeLockedAt   DateTime? // When scope was confirmed
+  
+  // Completion evidence
+  beforePhotos    String?   // JSON array of photo URLs
+  afterPhotos     String?   // JSON array of photo URLs
+  completionNotes String?
+  
+  // Metadata
+  views       Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  poster       User?         @relation("GigPoster", fields: [posterId], references: [id], onDelete: Cascade)
+  skill        Skill         @relation(fields: [skillId], references: [id])
+  applications Application[]
+  reviews      Review[]
+  supportChats SupportChat[]
+}
+
+// ============================================
+// APPLICATIONS
+// ============================================
+
+// ApplicationStatus: PENDING, ACCEPTED, REJECTED, WITHDRAWN
+// Using String for SQLite compatibility
+
+model Application {
+  id           String   @id @default(cuid())
+  gigId        String
+  applicantId  String
+  status       String   @default("PENDING")
+  coverLetter  String?
+  proposedRate Float?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  gig       Gig  @relation(fields: [gigId], references: [id], onDelete: Cascade)
+  applicant User @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+
+  @@unique([gigId, applicantId])
+}
+
+// ============================================
+// REVIEWS
+// ============================================
+
+model Review {
+  id         String   @id @default(cuid())
+  gigId      String
+  authorId   String
+  subjectId  String
+  rating     Int      // 1-5
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  gig     Gig  @relation(fields: [gigId], references: [id], onDelete: Cascade)
+  author  User @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  subject User @relation("ReviewSubject", fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([gigId, authorId])
+}
+
+// ============================================
+// MESSAGING
+// ============================================
+
+model Conversation {
+  id        String   @id @default(cuid())
+  user1Id   String
+  user2Id   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user1    User      @relation("ConversationUser1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2    User      @relation("ConversationUser2", fields: [user2Id], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@unique([user1Id, user2Id])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  receiverId     String
+  content        String
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver     User         @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// SUPPORT CHAT (Guest & Booking Support)
+// ============================================
+
+model SupportChat {
+  id          String   @id @default(cuid())
+  sessionId   String   @unique // Browser session ID
+  gigId       String?  // Optional link to booking
+  guestName   String?
+  guestEmail  String?
+  guestPhone  String?
+  status      String   @default("open") // open, resolved, escalated
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  gig      Gig?             @relation(fields: [gigId], references: [id], onDelete: SetNull)
+  messages SupportMessage[]
+}
+
+model SupportMessage {
+  id        String   @id @default(cuid())
+  chatId    String
+  role      String   // "user" or "support"
+  content   String
+  agentName String?  // Name of support agent (if role=support)
+  createdAt DateTime @default(now())
+
+  chat SupportChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// PRO APPLICATIONS
+// ============================================
+
+model ProApplication {
+  id         String   @id @default(cuid())
+  name       String
+  email      String
+  phone      String
+  zipCode    String
+  skills     String
+  experience String?
+  status     String   @default("pending") // pending, approved, rejected
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}

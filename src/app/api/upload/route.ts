@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
       const filepath = path.join(uploadDir, filename);
 
       await writeFile(filepath, buffer);
-      uploadedUrls.push(`/uploads/${filename}`);
+      uploadedUrls.push(`/api/uploads/${filename}`);
     }
 
     // If gigId provided, update the gig with photos

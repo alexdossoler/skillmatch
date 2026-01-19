@@ -53,30 +53,56 @@ export default function Home() {
       {/* Hero Section */}
       <section className="py-16 md:py-24 px-4 bg-gradient-to-b from-primary/5 to-background">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-3xl mx-auto">
-            <div className="inline-flex items-center gap-2 bg-green-100 text-green-800 px-4 py-2 rounded-full text-sm font-medium mb-6">
-              <Clock className="h-4 w-4" />
-              Pro arrives within 2 hours — guaranteed
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <div className="text-center lg:text-left">
+              <div className="inline-flex items-center gap-2 bg-green-100 text-green-800 px-4 py-2 rounded-full text-sm font-medium mb-6">
+                <Clock className="h-4 w-4" />
+                Pro arrives within 2 hours — guaranteed
+              </div>
+              <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-6">
+                Handyman. Tech Help. Auto Repair.
+                <span className="text-primary"> At Your Door.</span>
+              </h1>
+              <p className="text-xl text-muted-foreground mb-8">
+                Book a verified pro in 60 seconds. Upfront pricing. No surprises. 
+                We come to you — home, office, or roadside.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+                <Link href="/book">
+                  <Button size="lg" className="text-lg px-8 h-14">
+                    Book a Pro Now <ArrowRight className="ml-2 h-5 w-5" />
+                  </Button>
+                </Link>
+                <Link href="/become-pro">
+                  <Button size="lg" variant="outline" className="text-lg px-8 h-14">
+                    Earn as a Pro
+                  </Button>
+                </Link>
+              </div>
             </div>
-            <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-6">
-              Handyman. Tech Help. Auto Repair.
-              <span className="text-primary"> At Your Door.</span>
-            </h1>
-            <p className="text-xl text-muted-foreground mb-8">
-              Book a verified pro in 60 seconds. Upfront pricing. No surprises. 
-              We come to you — home, office, or roadside.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link href="/book">
-                <Button size="lg" className="text-lg px-8 h-14">
-                  Book a Pro Now <ArrowRight className="ml-2 h-5 w-5" />
-                </Button>
-              </Link>
-              <Link href="/become-pro">
-                <Button size="lg" variant="outline" className="text-lg px-8 h-14">
-                  Earn as a Pro
-                </Button>
-              </Link>
+            
+            {/* Hero Image */}
+            <div className="relative hidden lg:block">
+              <div className="relative rounded-2xl overflow-hidden shadow-2xl">
+                <img 
+                  src="/hero-pros.jpg" 
+                  alt="SkillMatch professional service providers - handyman, tech support, and mechanic"
+                  className="w-full h-auto object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+              </div>
+              {/* Floating badge */}
+              <div className="absolute -bottom-4 -left-4 bg-white dark:bg-gray-900 rounded-xl shadow-lg p-4 border">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                    <Shield className="h-6 w-6 text-green-600" />
+                  </div>
+                  <div>
+                    <p className="font-semibold">100% Verified</p>
+                    <p className="text-sm text-muted-foreground">Background checked pros</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
           

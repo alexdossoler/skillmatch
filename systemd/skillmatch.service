@@ -1,0 +1,18 @@
+[Unit]
+Description=SkillMatch Production Server
+After=network.target
+
+[Service]
+Type=simple
+User=ramon
+WorkingDirectory=/home/ramon/vm/billiondollarapp
+Environment=NODE_ENV=production
+Environment=PORT=3000
+ExecStart=/home/ramon/vm/billiondollarapp/scripts/start-production.sh
+Restart=on-failure
+RestartSec=10
+StandardOutput=append:/var/log/skillmatch.log
+StandardError=append:/var/log/skillmatch.log
+
+[Install]
+WantedBy=multi-user.target

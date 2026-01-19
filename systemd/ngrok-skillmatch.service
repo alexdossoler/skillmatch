@@ -1,0 +1,17 @@
+[Unit]
+Description=ngrok Tunnel for SkillMatch
+After=network.target skillmatch.service
+Wants=skillmatch.service
+
+[Service]
+Type=simple
+User=ramon
+WorkingDirectory=/home/ramon/vm/billiondollarapp
+ExecStart=/home/ramon/vm/billiondollarapp/ngrok http 3000 --url=semicommunicative-caron-prossy.ngrok-free.dev
+Restart=on-failure
+RestartSec=10
+StandardOutput=append:/var/log/ngrok-skillmatch.log
+StandardError=append:/var/log/ngrok-skillmatch.log
+
+[Install]
+WantedBy=multi-user.target

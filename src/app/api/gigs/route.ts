@@ -6,12 +6,12 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
-    const type = searchParams.get("type");
+    const status = searchParams.get("status");
     const search = searchParams.get("search");
 
     const gigs = await prisma.gig.findMany({
       where: {
-        status: "OPEN",
+        status: status || "OPEN",
         ...(category && {
           skill: {
             category: {
@@ -19,13 +19,10 @@ export async function GET(request: Request) {
             },
           },
         }),
-        ...(type && {
-          type: type as any,
-        }),
         ...(search && {
           OR: [
-            { title: { contains: search, mode: "insensitive" } },
-            { description: { contains: search, mode: "insensitive" } },
+            { title: { contains: search } },
+            { description: { contains: search } },
           ],
         }),
       },
@@ -48,7 +45,7 @@ export async function GET(request: Request) {
         },
       },
       orderBy: {
-        createdAt: "desc",
+        requestedAt: "desc",
       },
       take: 50,
     });
@@ -84,7 +81,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { title, description, skillId, type, budgetMin, budgetMax, isHourly, location } = body;
+    const { title, description, skillId, address, city, zipCode, basePrice } = body;
 
     // For now, we'll create a default skill if none provided
     let skill = await prisma.skill.findFirst();
@@ -113,11 +110,10 @@ export async function POST(request: Request) {
         description,
         posterId: user.id,
         skillId: skill.id,
-        type: type || "REMOTE",
-        budgetMin: budgetMin || null,
-        budgetMax: budgetMax || null,
-        isHourly: isHourly || false,
-        location: location || null,
+        address: address || null,
+        city: city || null,
+        zipCode: zipCode || null,
+        basePrice: basePrice || null,
         status: "OPEN",
       },
       include: {

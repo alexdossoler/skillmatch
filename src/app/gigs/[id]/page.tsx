@@ -63,19 +63,17 @@ export default async function GigDetailPage({
     notFound();
   }
 
-  const budgetDisplay = gig.budgetMin && gig.budgetMax
-    ? `$${gig.budgetMin} - $${gig.budgetMax}`
-    : gig.budgetMin
-    ? `From $${gig.budgetMin}`
-    : gig.budgetMax
-    ? `Up to $${gig.budgetMax}`
-    : "Negotiable";
+  const priceDisplay = gig.totalPrice 
+    ? `$${gig.totalPrice.toFixed(2)}`
+    : gig.basePrice 
+    ? `$${gig.basePrice.toFixed(2)}`
+    : "Quote on arrival";
 
   return (
     <div className="min-h-screen bg-muted/30">
       <div className="max-w-4xl mx-auto px-4 py-8">
         <Link href="/gigs" className="inline-flex items-center text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back to gigs
+          <ArrowLeft className="h-4 w-4 mr-2" /> Back to services
         </Link>
 
         <div className="grid md:grid-cols-3 gap-8">
@@ -87,10 +85,10 @@ export default async function GigDetailPage({
                   <Badge variant="secondary">
                     {gig.skill?.category?.icon} {gig.skill?.category?.name}
                   </Badge>
-                  <Badge variant={gig.type === "REMOTE" ? "default" : "outline"}>
-                    {gig.type}
+                  <Badge variant="outline">
+                    On-Site Service
                   </Badge>
-                  <Badge variant="success">
+                  <Badge variant={gig.status === "COMPLETED" ? "default" : "secondary"}>
                     {gig.status}
                   </Badge>
                 </div>
@@ -100,17 +98,17 @@ export default async function GigDetailPage({
                 <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-6">
                   <div className="flex items-center gap-1">
                     <Clock className="h-4 w-4" />
-                    Posted {new Date(gig.createdAt).toLocaleDateString()}
+                    Requested {new Date(gig.requestedAt).toLocaleDateString()}
                   </div>
-                  {gig.location && (
+                  {gig.city && (
                     <div className="flex items-center gap-1">
                       <MapPin className="h-4 w-4" />
-                      {gig.location}
+                      {gig.city}{gig.zipCode ? `, ${gig.zipCode}` : ""}
                     </div>
                   )}
                   <div className="flex items-center gap-1">
                     <DollarSign className="h-4 w-4" />
-                    {budgetDisplay} {gig.isHourly && "/ hr"}
+                    {priceDisplay}
                   </div>
                 </div>
 
@@ -181,8 +179,8 @@ export default async function GigDetailPage({
             <Card>
               <CardContent className="p-6">
                 <div className="text-center mb-4">
-                  <p className="text-2xl font-bold text-green-600">{budgetDisplay}</p>
-                  {gig.isHourly && <p className="text-sm text-muted-foreground">per hour</p>}
+                  <p className="text-2xl font-bold text-green-600">{priceDisplay}</p>
+                  <p className="text-sm text-muted-foreground">Service Price</p>
                 </div>
                 <Button className="w-full mb-3">Apply Now</Button>
                 <Button variant="outline" className="w-full">
@@ -197,30 +195,39 @@ export default async function GigDetailPage({
                 <CardTitle className="text-base">About the Client</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center gap-3 mb-4">
-                  <Avatar className="h-12 w-12">
-                    <AvatarImage src={gig.poster.imageUrl || undefined} />
-                    <AvatarFallback>
-                      {gig.poster.firstName?.[0]}{gig.poster.lastName?.[0]}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="font-medium">
-                      {gig.poster.firstName} {gig.poster.lastName}
-                    </p>
-                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                      <Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />
-                      {gig.poster.rating > 0 ? gig.poster.rating.toFixed(1) : "New"}
-                      {gig.poster.totalReviews > 0 && ` (${gig.poster.totalReviews} reviews)`}
+                {gig.poster ? (
+                  <>
+                    <div className="flex items-center gap-3 mb-4">
+                      <Avatar className="h-12 w-12">
+                        <AvatarImage src={gig.poster.imageUrl || undefined} />
+                        <AvatarFallback>
+                          {gig.poster.firstName?.[0]}{gig.poster.lastName?.[0]}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="font-medium">
+                          {gig.poster.firstName} {gig.poster.lastName}
+                        </p>
+                        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                          <Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />
+                          {gig.poster.rating && gig.poster.rating > 0 ? gig.poster.rating.toFixed(1) : "New"}
+                          {gig.poster.totalReviews && gig.poster.totalReviews > 0 && ` (${gig.poster.totalReviews} reviews)`}
+                        </div>
+                      </div>
                     </div>
+                    <div className="space-y-2 text-sm text-muted-foreground">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4" />
+                        Member since {new Date(gig.poster.createdAt).toLocaleDateString()}
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-center py-4">
+                    <p className="text-muted-foreground">Guest Booking</p>
+                    {gig.guestName && <p className="font-medium">{gig.guestName}</p>}
                   </div>
-                </div>
-                <div className="space-y-2 text-sm text-muted-foreground">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4" />
-                    Member since {new Date(gig.poster.createdAt).toLocaleDateString()}
-                  </div>
-                </div>
+                )}
               </CardContent>
             </Card>
           </div>
